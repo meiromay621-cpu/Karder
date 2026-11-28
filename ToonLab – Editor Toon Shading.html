@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ToonLab – Editor Toon Shading</title>
+<style>
+:root{--bg:#dcdce2;--pn:#f2f2f5;--p2:#e5e5ea;--tx:#1d1e23;--mu:#666875;--ln:#c6c7d0;--ac:#e8780c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1c20;--pn:#2a2b31;--p2:#35363d;--tx:#e9e9ee;--mu:#a0a1ad;--ln:#45464f}}
+:root[data-theme="dark"]{--bg:#1b1c20;--pn:#2a2b31;--p2:#35363d;--tx:#e9e9ee;--mu:#a0a1ad;--ln:#45464f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--pn);border-bottom:1px solid var(--ln)}
+header b{font-size:15px;flex:1}header b i{font-style:normal;color:var(--ac)}
+header span{color:var(--mu)}
+select{font:inherit;font-size:16px;color:var(--tx);background:var(--p2);border:1px solid var(--ln);border-radius:6px;padding:4px 6px;max-width:55%}
+#work{flex:1;min-height:0;display:flex;flex-direction:column}
+#vp{position:relative;flex:1;min-height:0;overflow:hidden;background:#3d3f46;color:#fff}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;pointer-events:none;background:rgba(0,0,0,.45);color:#fff;border-radius:6px;padding:3px 7px;font-size:11px}
+#tools{position:absolute;left:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+.tb{width:40px;height:38px;border-radius:9px;border:1px solid var(--ln);background:var(--pn);color:var(--tx);font-size:19px;padding:0}
+.tb.on{background:var(--ac);border-color:var(--ac)}
+#panel{display:flex;flex-direction:column;background:var(--pn);border-top:1px solid var(--ln);height:min(46%,350px)}
+#tabs{display:flex;background:var(--p2);border-bottom:1px solid var(--ln)}
+#tabs button{flex:1;padding:6px 0 5px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mu);font:inherit;font-size:11px}
+#tabs button span{display:block;font-size:17px}
+#tabs button.on{color:var(--tx);background:var(--pn);border-bottom-color:var(--ac)}
+#tabs #fold{flex:0 0 40px;font-size:16px}
+#pbody{flex:1;overflow:auto;padding:12px 14px 16px}
+.row{display:grid;grid-template-columns:92px 1fr 48px;align-items:center;gap:8px;margin:0 0 9px}
+.row span{color:var(--mu)}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--ac)}
+input[type=color]{grid-column:2/4;width:100%;height:28px;padding:0;border:1px solid var(--ln);border-radius:6px;background:none}
+.h{font-weight:600;margin:14px 0 8px}.h:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{padding:8px 13px;border-radius:999px;border:1px solid var(--ln);background:var(--p2);color:var(--tx);font:inherit}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.olist{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;color:var(--mu)}.orow{text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);color:var(--tx);font:inherit}.orow.on{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}.ramp{height:28px;border-radius:6px;border:1px solid var(--ln);margin:0 0 12px}
+.chk{display:flex;align-items:center;gap:10px;min-height:34px}
+.chk input{width:20px;height:20px;accent-color:var(--ac)}
+.note{color:var(--mu);margin:0 0 12px}
+@media (max-aspect-ratio:1/1){#panel.min{height:auto}#panel.min #pbody{display:none}#panel.min #fold{transform:rotate(180deg)}}
+@media (min-aspect-ratio:1/1){#work{flex-direction:row}#panel{height:auto;width:min(340px,44%);border-top:0;border-left:1px solid var(--ln)}#fold{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><b><i>◐</i> ToonLab</b><span>Preset</span><select id="pre" aria-label="Preset gaya"></select></header>
+<div id="work">
+<main id="vp">
+<canvas id="cv"></canvas>
+<div class="hud" style="left:8px;top:8px">Perspektif Pengguna<br><span id="obj"></span></div>
+<div class="hud" id="stat" style="right:8px;top:8px;text-align:right"></div>
+<div class="hud" id="hint" style="left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap"></div>
+<div id="tools">
+<button class="tb on" data-t="orbit" aria-label="Putar kamera">🎥</button>
+<button class="tb" data-t="move" aria-label="Geser objek">✋</button>
+<button class="tb" data-t="rotate" aria-label="Putar objek">🔄</button>
+<button class="tb" data-t="scale" aria-label="Ubah ukuran objek">📏</button>
+<button class="tb" data-t="light" aria-label="Gerakkan cahaya">💡</button>
+<button class="tb" id="rv" aria-label="Reset kamera">🎯</button>
+</div>
+</main>
+<section id="panel"><nav id="tabs"><button id="fold" aria-label="Lipat panel">⌄</button></nav><div id="pbody"></div></section>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=(s,p=document)=>p.querySelector(s),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),R=Math.PI/180;
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const vp=$('#vp');
+if(!window.THREE){vp.textContent='Gagal memuat three.js. Periksa koneksi internet.';return}
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('#cv'),antialias:true})}catch(e){vp.textContent='WebGL tidak tersedia di perangkat ini.';return}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+
+/* ---------- state & preset ---------- */
+const D={base:'#ffb3c7',shade:'#8f5aa8',steps:3,smooth:.04,bias:0,dots:0,spec:'#ffffff',specS:.9,specZ:.06,specF:.015,rim:'#ffe3ee',rimS:.6,rimT:.72,rimF:.06,line:true,lineC:'#2a1633',lineT:1.8,az:40,el:35,bg:'#3d3f46',px:0,py:0,pz:0,rx:0,ry:0,rz:0,sc:1,spin:false,grid:true};
+const S=Object.assign({},D);
+const P={'Anime':{},
+'Kartun klasik':{base:'#ffd23f',shade:'#e8872b',steps:3,smooth:.02,specZ:.04,rimS:0,lineC:'#000000',lineT:2.6,bg:'#8fc9f5'},
+'Komik halftone':{base:'#ff6b5e',shade:'#8a1f4a',steps:2,smooth:.01,dots:.8,specZ:.05,rimS:0,lineC:'#000000',lineT:2.4,bg:'#fff1b8'},
+'Pastel lembut':{base:'#bfe3ff',shade:'#b9a6ff',steps:4,smooth:.3,specS:.6,specZ:.09,specF:.08,rim:'#ffffff',rimS:.7,rimT:.6,rimF:.2,lineC:'#6b6fb5',lineT:1.2,bg:'#f4eefc'},
+'Neon gelap':{base:'#35f2c6',shade:'#2a2fa8',steps:3,smooth:.05,specZ:.05,rim:'#ff3df0',rimS:1,rimT:.55,rimF:.1,lineC:'#0b0b1a',lineT:1.4,bg:'#0d0d1f'}};
+
+/* ---------- shader toon ---------- */
+const VS=`varying vec3 vN,vV;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-m.xyz;gl_Position=projectionMatrix*m;}`;
+const FS=`uniform vec3 uBase,uShade,uSpec,uRim,uL;uniform float uN,uSm,uBias,uDot,uPx,uSpS,uSpZ,uSpF,uRimS,uRimT,uRimF;varying vec3 vN,vV;
+void main(){
+vec3 N=normalize(vN),V=normalize(vV),L=normalize(uL);
+float d=dot(N,L);
+float s=clamp(d*.5+.5+uBias,0.,.9999)*uN;
+float lv=clamp((floor(s)+smoothstep(1.-max(uSm,.004),1.,fract(s)))/(uN-1.),0.,1.);
+vec3 c=mix(uShade,uBase,lv);
+if(uDot>0.){vec2 g=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/(7.*uPx);float rad=uDot*.7*(1.-lv);float m=(1.-smoothstep(rad-.05,rad+.05,length(fract(g)-.5)))*step(.03,rad);c=mix(c,uShade*.55,m);}
+float sp=dot(N,normalize(L+V)),t=1.-uSpZ,sf=max(uSpF,.004);
+c=mix(c,uSpec,smoothstep(t-sf,t+sf,sp)*smoothstep(0.,.15,d)*uSpS*step(.001,uSpZ));
+float rm=1.-max(dot(N,V),0.);
+c=mix(c,uRim,smoothstep(uRimT,uRimT+max(uRimF,.004),rm)*smoothstep(-.3,.3,d)*uRimS);
+gl_FragColor=vec4(c,1.);}`;
+const OVS=`attribute vec3 sn;uniform float uT;uniform vec2 uRes;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec2 o=normalize((normalMatrix*sn).xy+vec2(1e-5));p.xy+=o*2.*uT/uRes*p.w;gl_Position=p;}`;
+const OFS=`uniform vec3 uC;void main(){gl_FragColor=vec4(uC,1.);}`;
+const C=()=>({value:new THREE.Color()}),F=v=>({value:v});
+const U={uBase:C(),uShade:C(),uSpec:C(),uRim:C(),uL:{value:new THREE.Vector3(0,1,0)},uN:F(3),uSm:F(0),uBias:F(0),uDot:F(0),uPx:F(1),uSpS:F(1),uSpZ:F(.05),uSpF:F(.01),uRimS:F(0),uRimT:F(.7),uRimF:F(.05)};
+const O={uC:C(),uT:F(2),uRes:{value:new THREE.Vector2(1,1)}};
+
+/* ---------- scene ---------- */
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,100);
+scene.background=new THREE.Color(S.bg);
+const root=new THREE.Group();scene.add(root);
+const lineM=new THREE.ShaderMaterial({uniforms:O,vertexShader:OVS,fragmentShader:OFS,side:THREE.BackSide});
+const objs=[],cnt={};let sel=null,linkMode=false;
+const box=new THREE.BoxHelper(root,0xe8780c);box.material.depthTest=false;box.renderOrder=9;box.frustumCulled=false;box.visible=false;scene.add(box);
+const grid=new THREE.GridHelper(12,24,0xffffff,0xffffff);grid.position.y=-1.45;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
+const Lw=new THREE.Vector3(),bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),new THREE.MeshBasicMaterial({color:0xffd23f}));
+const beam=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,1,0)]),new THREE.LineBasicMaterial({color:0xffd23f,transparent:true,opacity:.6}));
+scene.add(bulb,beam);
+
+const SH={sphere:['Bola',()=>new THREE.SphereGeometry(1.25,64,48)],cube:['Kubus',()=>new THREE.BoxGeometry(1.9,1.9,1.9)],torus:['Torus',()=>new THREE.TorusGeometry(1,.42,40,96)],knot:['Knot',()=>new THREE.TorusKnotGeometry(.85,.3,220,36)],cone:['Kerucut',()=>new THREE.ConeGeometry(1.1,2.3,64)],gem:['Kristal',()=>new THREE.IcosahedronGeometry(1.4,0)]};
+function smoothN(g){ // normal halus per posisi, supaya outline tidak putus di sudut tajam
+const p=g.attributes.position,n=g.attributes.normal,m=new Map(),k=i=>Math.round(p.getX(i)*1e3)+','+Math.round(p.getY(i)*1e3)+','+Math.round(p.getZ(i)*1e3);
+for(let i=0;i<p.count;i++){const a=m.get(k(i))||[0,0,0];a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i);m.set(k(i),a)}
+const s=new Float32Array(p.count*3);
+for(let i=0;i<p.count;i++){const a=m.get(k(i)),l=Math.hypot(a[0],a[1],a[2])||1;s.set([a[0]/l,a[1]/l,a[2]/l],i*3)}
+g.setAttribute('sn',new THREE.BufferAttribute(s,3));
+}
+const paint=o=>{const d=o.userData;d.u.uBase.value.set(d.base);d.u.uShade.value.set(d.shade)};
+const TK=['px','py','pz','rx','ry','rz','sc'];
+function readT(){if(!sel)return;const p=sel.position,r=sel.rotation;Object.assign(S,{px:p.x,py:p.y,pz:p.z,rx:r.x/R,ry:r.y/R,rz:r.z/R,sc:sel.scale.x});TK.forEach(k=>ui[k]&&ui[k].set())}
+function applyT(){if(!sel)return;sel.position.set(S.px,S.py,S.pz);sel.rotation.set(S.rx*R,S.ry*R,S.rz*R);sel.scale.setScalar(S.sc)}
+function info(){let n=0,t=0;objs.forEach(o=>{const g=o.userData.m.geometry,c=g.attributes.position.count;n+=c;t+=(g.index?g.index.count:c)/3});
+$('#stat').innerHTML='Verts '+n.toLocaleString('id')+'<br>Tris '+t.toLocaleString('id');
+$('#obj').textContent='('+objs.length+') Koleksi | '+(sel?sel.userData.name:'tidak ada pilihan')}
+const olist=el('div','olist');
+function list(){
+olist.innerHTML='';
+const add=(o,d)=>{const b=el('button','orow'+(o==sel?' on':''),'<span style="padding-left:'+d*16+'px">'+(d?'↳ ':'')+o.userData.name+'</span>');b.onclick=()=>pick(o);olist.append(b);objs.filter(c=>c.parent==o).forEach(c=>add(c,d+1))};
+objs.filter(o=>o.parent==root).forEach(o=>add(o,0));
+if(!objs.length)olist.textContent='Belum ada objek. Tambahkan dari daftar di bawah.';
+}
+function select(o){
+sel=o;box.visible=!!o;
+if(o){box.object=o;S.base=o.userData.base;S.shade=o.userData.shade;readT();for(const k in ui)ui[k].set();sync()}
+info();list();
+}
+function pick(o){
+if(linkMode){linkMode=false;hint.hidden=true;if(o&&sel&&o!=sel){let a=o;while(a&&a!=sel)a=a.parent;if(!a){o.attach(sel);list()}}return}
+select(o);
+}
+function del(){
+if(!sel)return;const o=sel;
+objs.filter(c=>c.parent==o).forEach(c=>root.attach(c));
+o.parent.remove(o);objs.splice(objs.indexOf(o),1);o.userData.m.geometry.dispose();o.userData.m.material.dispose();
+select(objs[objs.length-1]||null);
+}
+function addObj(k,src){
+const g=SH[k][1]();smoothN(g);
+const n=cnt[k]=(cnt[k]||0)+1,i=objs.length,u=Object.assign({},U,{uBase:C(),uShade:C()});
+const o=new THREE.Group(),m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:FS})),l=new THREE.Mesh(g,lineM);
+const hc=c=>'#'+new THREE.Color(c).offsetHSL(.17*i,0,0).getHexString();
+o.rotation.order='YXZ';o.add(m,l);
+Object.assign(o.userData,{u,m,l,k,name:SH[k][0]+(n>1?'.'+String(n-1).padStart(3,'0'):''),base:src?src.userData.base:hc(S.base),shade:src?src.userData.shade:hc(S.shade)});
+if(src){o.position.copy(src.position);o.quaternion.copy(src.quaternion);o.scale.copy(src.scale);src.parent.add(o);root.attach(o);o.position.x+=.4}
+else{root.add(o);if(i){o.position.set((i%2?1:-1)*1.5,.9*(i>>1),0);o.scale.setScalar(.5)}}
+objs.push(o);paint(o);select(o);
+}
+
+/* ---------- sinkronisasi state ke shader ---------- */
+const ui={},ramp=el('div','ramp');
+function rampCSS(){
+const n=S.steps,a=new THREE.Color(S.shade),b=new THREE.Color(S.base),tw=S.smooth*50/n,st=[];
+for(let i=0;i<n;i++){const c='#'+a.clone().lerp(b,i/(n-1)).getHexString(),s=i?i/n*100+tw:0,e=i<n-1?(i+1)/n*100-tw:100;st.push(c+' '+s+'%',c+' '+e+'%')}
+return 'linear-gradient(90deg,'+st.join(',')+')';
+}
+function sync(){
+if(sel){sel.userData.base=S.base;sel.userData.shade=S.shade;paint(sel)}U.uSpec.value.set(S.spec);U.uRim.value.set(S.rim);
+U.uN.value=S.steps;U.uSm.value=S.smooth;U.uBias.value=S.bias;U.uDot.value=S.dots;
+U.uSpS.value=S.specS;U.uSpZ.value=S.specZ;U.uSpF.value=S.specF;U.uRimS.value=S.rimS;U.uRimT.value=S.rimT;U.uRimF.value=S.rimF;
+O.uC.value.set(S.lineC);O.uT.value=S.lineT;objs.forEach(o=>o.userData.l.visible=S.line&&S.lineT>0);
+const a=S.az*R,e=S.el*R;Lw.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a));
+bulb.position.copy(Lw).multiplyScalar(3.4);const q=beam.geometry.attributes.position;q.setXYZ(1,bulb.position.x,bulb.position.y,bulb.position.z);q.needsUpdate=true;
+const c=scene.background.set(S.bg);grid.material.color.set(.3*c.r+.59*c.g+.11*c.b>.55?0x000000:0xffffff);grid.visible=S.grid;
+ramp.style.background=rampCSS();
+}
+
+/* ---------- kontrol panel ---------- */
+function sl(p,k,l,a,b,s,f,cb){
+const r=el('label','row','<span>'+l+'</span><input type="range" min="'+a+'" max="'+b+'" step="'+s+'"><output></output>'),i=$('input',r),o=$('output',r),fm=f||(v=>v.toFixed(s<1?2:0));
+ui[k]={set(){i.value=S[k];o.textContent=fm(+S[k])}};ui[k].set();i.oninput=()=>{S[k]=+i.value;ui[k].set();(cb||sync)()};p.append(r);
+}
+function co(p,k,l){
+const r=el('label','row','<span>'+l+'</span><input type="color">'),i=$('input',r);
+ui[k]={set(){i.value=S[k]}};ui[k].set();i.oninput=()=>{S[k]=i.value;sync()};p.append(r);
+}
+function ck(p,k,l){
+const r=el('label','chk','<input type="checkbox"><span>'+l+'</span>'),i=$('input',r);
+ui[k]={set(){i.checked=!!S[k]}};ui[k].set();i.onchange=()=>{S[k]=i.checked;sync()};p.append(r);
+}
+const H=t=>el('div','h',t);
+const T={
+xf(p){
+p.append(H('Posisi'));sl(p,'px','X',-6,6,.05,null,applyT);sl(p,'py','Y',-6,6,.05,null,applyT);sl(p,'pz','Z',-6,6,.05,null,applyT);
+p.append(H('Rotasi'));sl(p,'rx','X',-90,90,1,v=>Math.round(v)+'°',applyT);sl(p,'ry','Y',-180,180,1,v=>Math.round(v)+'°',applyT);sl(p,'rz','Z',-180,180,1,v=>Math.round(v)+'°',applyT);
+p.append(H('Skala'));sl(p,'sc','Ukuran',.1,3,.01,null,applyT);
+const b=el('button','chip','Reset transformasi');b.onclick=()=>{Object.assign(S,{px:0,py:0,pz:0,rx:0,ry:0,rz:0,sc:1});TK.forEach(k=>ui[k].set());applyT()};p.append(b);
+},
+obj(p){
+p.append(H('Daftar objek'),olist,el('p','note','Ketuk objek di viewport atau di daftar ini untuk memilihnya.'));
+const a=el('div','chips');
+[['Duplikat',()=>sel&&addObj(sel.userData.k,sel)],['Hapus',del],['🔗 Hubungkan',()=>{if(!sel)return;linkMode=true;clearTimeout(ht);hint.textContent='Ketuk objek induk untuk menghubungkan';hint.hidden=false}],['Lepas',()=>{if(sel&&sel.parent!=root){root.attach(sel);list()}}]].forEach(([t,f])=>{const b=el('button','chip',t);b.onclick=f;a.append(b)});
+p.append(a,H('Tambah objek'));const c=el('div','chips');
+for(const k in SH){const b=el('button','chip','+ '+SH[k][0]);b.onclick=()=>addObj(k);c.append(b)}
+p.append(c,H('Tampilan'));ck(p,'spin','Putar otomatis');ck(p,'grid','Tampilkan grid');
+},
+mat(p){
+p.append(H('Color ramp'),ramp);co(p,'base','Warna terang');co(p,'shade','Warna bayangan');
+sl(p,'steps','Jumlah pita',2,8,1);sl(p,'smooth','Kehalusan',0,1,.01);sl(p,'bias','Posisi bayangan',-.4,.4,.01);sl(p,'dots','Halftone',0,1,.01);
+},
+hi(p){
+p.append(H('Highlight'));co(p,'spec','Warna');sl(p,'specS','Kekuatan',0,1,.01);sl(p,'specZ','Ukuran',0,.3,.005);sl(p,'specF','Kelembutan',0,.2,.005);
+p.append(H('Rim light'));co(p,'rim','Warna');sl(p,'rimS','Kekuatan',0,1,.01);sl(p,'rimT','Ambang',.3,.98,.01);sl(p,'rimF','Kelembutan',0,.4,.01);
+},
+ol(p){
+p.append(H('Outline'));ck(p,'line','Aktifkan outline');co(p,'lineC','Warna garis');sl(p,'lineT','Ketebalan',0,6,.1,v=>v.toFixed(1)+' px');
+},
+lt(p){
+p.append(el('p','note','Pilih alat 💡 di sisi kiri viewport, lalu seret untuk menggerakkan cahaya langsung.'),H('Cahaya'));
+sl(p,'az','Azimut',-180,180,1,v=>Math.round(v)+'°');sl(p,'el','Elevasi',-80,89,1,v=>Math.round(v)+'°');
+p.append(H('Dunia'));co(p,'bg','Warna latar');
+}};
+const TABS=[['obj','🧊','Objek'],['xf','📍','Posisi'],['mat','🎨','Bahan'],['hi','✨','Sorot'],['ol','✏️','Garis'],['lt','💡','Cahaya']];
+const panel=$('#panel'),fold=$('#fold'),pb=$('#pbody'),pages={};
+function show(id){for(const k in pages){pages[k][0].classList.toggle('on',k==id);pages[k][1].hidden=k!=id}}
+TABS.forEach(([id,ic,lb])=>{
+const b=el('button','','<span>'+ic+'</span>'+lb),pg=el('div');pg.hidden=true;T[id](pg);pb.append(pg);pages[id]=[b,pg];
+b.onclick=()=>{show(id);panel.classList.remove('min')};$('#tabs').insertBefore(b,fold);
+});
+fold.onclick=()=>panel.classList.toggle('min');
+const pre=$('#pre');for(const k in P)pre.add(new Option(k,k));
+pre.onchange=()=>{const keep={spin:S.spin,grid:S.grid};Object.assign(S,D,P[pre.value],keep);objs.forEach(o=>{o.userData.base=S.base;o.userData.shade=S.shade;paint(o)});readT();for(const k in ui)ui[k].set();sync()};
+
+/* ---------- kamera & input sentuh ---------- */
+let yaw=.6,pitch=.3,rad=7,tool='orbit',ht;
+const defR=()=>6.6/Math.min(1,vp.clientWidth/vp.clientHeight/.85);
+function resetView(){yaw=.6;pitch=.3;rad=defR()}
+function resize(){const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();O.uRes.value.set(w,h);U.uPx.value=renderer.getPixelRatio()}
+new ResizeObserver(resize).observe(vp);
+const hint=$('#hint');
+function setTool(t){tool=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
+hint.textContent=!sel&&'move rotate scale'.includes(t)?'Ketuk objek untuk memilihnya dulu':HT[t];hint.hidden=false;clearTimeout(ht);ht=setTimeout(()=>hint.hidden=true,3500)}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+$('#rv').onclick=resetView;
+const HT={orbit:'Seret untuk memutar kamera, cubit untuk zoom',move:'Seret untuk menggeser objek terpilih',rotate:'Seret untuk memutar objek terpilih',scale:'Seret naik atau turun untuk mengubah ukuran',light:'Seret untuk menggerakkan cahaya'};
+const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
+function tapAt(x,y){const r=$('#cv').getBoundingClientRect();nd.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(nd,camera);
+const h=ray.intersectObjects(objs.map(o=>o.userData.m),false)[0];pick(h?h.object.parent:null)}
+function xform(dx,dy){
+const e=camera.matrixWorld.elements,rt=new THREE.Vector3(e[0],e[1],e[2]),up=new THREE.Vector3(e[4],e[5],e[6]),Q=()=>new THREE.Quaternion();
+if(tool=='move'){const w=sel.getWorldPosition(new THREE.Vector3()),k=2*Math.tan(camera.fov*R/2)*camera.position.distanceTo(w)/vp.clientHeight;
+w.addScaledVector(rt,dx*k).addScaledVector(up,-dy*k);sel.parent.worldToLocal(w);sel.position.copy(w)}
+else if(tool=='rotate'){const q=Q().setFromAxisAngle(up,dx*.01).multiply(Q().setFromAxisAngle(rt,dy*.01));
+sel.quaternion.copy(sel.parent.getWorldQuaternion(Q()).invert().multiply(q.multiply(sel.getWorldQuaternion(Q()))))}
+else sel.scale.multiplyScalar(clamp(1-dy*.006,.9,1.1)).clampScalar(.05,6);
+readT();
+}
+const cv=$('#cv'),pts=new Map();let pd=1,tap=null;
+const pdist=()=>{const a=[...pts.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);tap=pts.size==1?{x:e.clientX,y:e.clientY,t:performance.now()}:null;if(pts.size==2)pd=pdist()});
+cv.addEventListener('pointermove',e=>{
+const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
+if(pts.size>1){const d=pdist();rad=clamp(rad*pd/d,3,16);pd=d;return}
+if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;
+if(tool=='orbit'||(!sel&&tool!='light')){yaw-=dx*.008;pitch=clamp(pitch+dy*.008,-1.45,1.45)}
+else if(tool!='light'){xform(dx,dy)}
+else{const m=camera.matrixWorld.elements;Lw.x+=(m[0]*dx-m[4]*dy)*.012;Lw.y+=(m[1]*dx-m[5]*dy)*.012;Lw.z+=(m[2]*dx-m[6]*dy)*.012;Lw.normalize();
+S.el=clamp(Math.asin(Lw.y)/R,-80,89);S.az=Math.atan2(Lw.x,Lw.z)/R;ui.az.set();ui.el.set();sync()}
+});
+cv.addEventListener('pointerup',e=>{if(tap&&performance.now()-tap.t<450)tapAt(e.clientX,e.clientY);tap=null;pts.delete(e.pointerId)});
+cv.addEventListener('pointercancel',e=>{tap=null;pts.delete(e.pointerId)});
+cv.addEventListener('wheel',e=>{e.preventDefault();rad=clamp(rad*(1+e.deltaY*.001),3,16)},{passive:false});
+
+function frame(){
+requestAnimationFrame(frame);
+if(S.spin&&!pts.size)root.rotation.y+=.008;if(sel)box.update();
+const cp=Math.cos(pitch);camera.position.set(rad*cp*Math.sin(yaw),rad*Math.sin(pitch),rad*cp*Math.cos(yaw));
+camera.lookAt(0,0,0);camera.updateMatrixWorld();
+U.uL.value.copy(Lw).transformDirection(camera.matrixWorldInverse);
+renderer.render(scene,camera);
+}
+show('obj');addObj('sphere');resize();rad=defR();setTool('orbit');frame();
+})();
+</script>
+</body>
+</html>
